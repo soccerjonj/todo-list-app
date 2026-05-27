@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>To-Do List</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  </head>
+  <body>
+    <main class="app">
+      <h1>To-Do List</h1>
+
+      <form class="task-input" action="{{ url_for('tasks.add') }}" method="post">
+        <input type="hidden" name="filter" value="{{ status }}" />
+        <input
+          type="text"
+          name="title"
+          placeholder="What needs to be done?"
+          maxlength="500"
+          aria-label="New task"
+          autofocus
+        />
+        <input type="date" name="due_date" aria-label="Due date" />
+        <button type="submit">Add</button>
+      </form>
+
+      {% with messages = get_flashed_messages() %}
+        {% if messages %}
+          <p class="error" role="alert">{{ messages[0] }}</p>
+        {% endif %}
+      {% endwith %}
+
+      <div class="filter-bar">
+        {% for f in ["all", "active", "completed"] %}
+          <a
+            class="{{ 'active' if status == f else '' }}"
+            href="{{ url_for('tasks.index', filter=f) }}"
+            >{{ f | capitalize }}</a
+          >
+        {% endfor %}
+      </div>
+
+      {% if visible | length == 0 %}
+        <p class="empty">Nothing here yet — add a task above to get started.</p>
+      {% else %}
+        <ul class="task-list">
+          {% for t in visible %}
+            <li class="task-item {{ 'completed' if t['completed'] else '' }}">
+              <form
+                class="toggle-form"
+                action="{{ url_for('tasks.toggle', task_id=t['id']) }}"
+                method="post"
+              >
+                <input type="hidden" name="filter" value="{{ status }}" />
+                <input
+                  type="checkbox"
+                  {{ 'checked' if t['completed'] else '' }}
+                  onchange="this.form.submit()"
+                  aria-label="Toggle complete"
+                />
+              </form>
+
+              {% if editing == t['id'] %}
+                <form
+                  class="task-edit"
+                  action="{{ url_for('tasks.edit', task_id=t['id']) }}"
+                  method="post"
+                >
+                  <input type="hidden" name="filter" value="{{ status }}" />
+                  <input
+                    type="text"
+                    name="title"
+                    value="{{ t['title'] }}"
+                    maxlength="500"
+                    aria-label="Edit task"
+                    autofocus
+                  />
+                  <button type="submit">Save</button>
+                </form>
+              {% else %}
+                <span class="task-title">{{ t['title'] }}</span>
+              {% endif %}
+
+              {% if t['due_date'] and editing != t['id'] %}
+                {% set overdue = (not t['completed']) and t['due_date'] < today %}
+                <span class="due-date {{ 'overdue' if overdue else '' }}">
+                  {{ 'Overdue: ' if overdue else 'Due ' }}{{ t['due_date'] | pretty_date }}
+                </span>
+              {% endif %}
+
+              <div class="task-actions">
+                {% if editing != t['id'] %}
+                  <a
+                    class="btn"
+                    href="{{ url_for('tasks.index', filter=status, edit=t['id']) }}"
+                    >Edit</a
+                  >
+                {% endif %}
+                <form
+                  action="{{ url_for('tasks.delete', task_id=t['id']) }}"
+                  method="post"
+                >
+                  <input type="hidden" name="filter" value="{{ status }}" />
+                  <button type="submit" class="danger">Delete</button>
+                </form>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      <footer class="footer">
+        <span class="count">
+          {{ remaining }} {{ "task" if remaining == 1 else "tasks" }} remaining
+        </span>
+        <form action="{{ url_for('tasks.clear_completed') }}" method="post">
+          <input type="hidden" name="filter" value="{{ status }}" />
+          <button type="submit" {{ 'disabled' if completed_count == 0 else '' }}>
+            Clear completed
+          </button>
+        </form>
+      </footer>
+    </main>
+  </body>
+</html>

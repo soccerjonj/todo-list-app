@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Flask instance folder + local database
+instance/
+*.db
+*.sqlite3
+
+# Environment
+.env
+.env*.local
+
+# OS / editor
+.DS_Store
+.claude/
+
+# Previous Next.js version — kept locally for reference, not part of this submission
+nextjs-version/
